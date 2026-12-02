@@ -1,0 +1,15 @@
+{
+  "name": "depguard",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": { "depguard": "dist/index.js" },
+  "scripts": { "build": "tsc" },
+  "dependencies": {
+    "@depguard/core": "*",
+    "commander": "^12.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "@types/node": "^22.0.0"
+  }
+}
