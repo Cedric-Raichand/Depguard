@@ -5,8 +5,6 @@ import { scanProject } from "@depguard/core";
 import type { Severity } from "@depguard/core";
 
 const ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];
-export { summariseUpgrades, SEVERITY_ORDER } from "./report/summariseUpgrades.js";
-export type { UpgradeAdvice } from "./report/summariseUpgrades.js";
 
 const program = new Command();
 program.name("depguard").description("Dependency security and health scanner").version("0.1.0");
