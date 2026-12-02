@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { Command } from "commander";
 import { writeFile } from "node:fs/promises";
-import { scanProject } from "@depguard/core";
+import { scanProject, summariseUpgrades } from "@depguard/core";
 import type { Severity } from "@depguard/core";
 
 const ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];
@@ -35,6 +35,20 @@ program
         console.log(`[${f.severity.toUpperCase()}] ${f.package}@${f.installedVersion}  ${f.vulnerabilityId}`);
         console.log(`   ${f.summary}`);
         console.log(`   Fix: ${f.fixedVersion ? `upgrade to ${f.fixedVersion} or later` : "no fixed version listed"}\n`);
+      }
+
+      const advice = summariseUpgrades(result.findings);
+      if (advice.length > 0) {
+        console.log("Recommended upgrades");
+        console.log("--------------------");
+        for (const a of advice) {
+          const target = a.upgradeTo ? `-> ${a.upgradeTo}` : "-> no fix available";
+          const flag = a.majorJump ? "  (MAJOR upgrade, check for breaking changes)" : "";
+          console.log(
+            `${a.package}@${a.installedVersion} ${target}  [${a.worstSeverity}, ${a.findingCount} finding(s)]${flag}`
+          );
+        }
+        console.log("");
       }
 
       if (opts.json) {
