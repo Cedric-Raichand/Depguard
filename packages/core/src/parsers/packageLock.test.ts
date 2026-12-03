@@ -1,0 +1,48 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { parseProject } from "./packageLock.js";
+
+async function makeProject(pkg: object, lock?: object) {
+  const dir = await mkdtemp(join(tmpdir(), "depguard-"));
+  await writeFile(join(dir, "package.json"), JSON.stringify(pkg));
+  if (lock) await writeFile(join(dir, "package-lock.json"), JSON.stringify(lock));
+  return dir;
+}
+
+test("separates direct and transitive dependencies", async () => {
+  const dir = await makeProject(
+    { name: "demo", dependencies: { a: "^1.0.0" } },
+    {
+      lockfileVersion: 3,
+      packages: {
+        "": { name: "demo" },
+        "node_modules/a": { version: "1.2.0" },
+        "node_modules/a/node_modules/b": { version: "2.0.0" },
+      },
+    }
+  );
+  try {
+    const { name, dependencies } = await parseProject(dir);
+    assert.equal(name, "demo");
+    assert.equal(dependencies.length, 2);
+    const a = dependencies.find((d) => d.name === "a")!;
+    const b = dependencies.find((d) => d.name === "b")!;
+    assert.equal(a.version, "1.2.0");
+    assert.equal(a.direct, true);
+    assert.equal(b.direct, false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("gives a clear error when the lockfile is missing", async () => {
+  const dir = await makeProject({ name: "demo" });
+  try {
+    await assert.rejects(parseProject(dir), /package-lock\.json/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
