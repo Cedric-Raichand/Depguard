@@ -1,5 +1,7 @@
 # DepGuard
 
+![CI](https://github.com/Cedric-Raichand/Depguard/actions/workflows/ci.yml/badge.svg)
+
 A dependency security and health scanner for JavaScript and TypeScript projects.
 
 DepGuard reads your `package.json` and `package-lock.json`, checks every direct and transitive dependency against the [OSV](https://osv.dev) vulnerability database, flags outdated packages, and tells you what to run to fix them. Scans run locally. No source code is uploaded and no project scripts are executed.
