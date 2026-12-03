@@ -1,0 +1,46 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { suggestFixes } from "./suggestFixes.js";
+import type { UpgradeAdvice } from "./summariseUpgrades.js";
+import type { Dependency } from "../types.js";
+
+const advice = (over: Partial<UpgradeAdvice>): UpgradeAdvice => ({
+  package: "pkg",
+  installedVersion: "1.0.0",
+  findingCount: 1,
+  worstSeverity: "high",
+  upgradeTo: "1.1.0",
+  majorJump: false,
+  unfixedCount: 0,
+  ...over,
+});
+
+const dep = (over: Partial<Dependency>): Dependency => ({
+  name: "pkg",
+  version: "1.0.0",
+  direct: true,
+  path: "node_modules/pkg",
+  ...over,
+});
+
+test("direct dependency gets an npm install command", () => {
+  const [s] = suggestFixes([advice({})], [dep({})]);
+  assert.equal(s.kind, "direct");
+  assert.equal(s.command, "npm install pkg@1.1.0");
+});
+
+test("transitive dependency gets an npm update command", () => {
+  const [s] = suggestFixes([advice({})], [dep({ direct: false })]);
+  assert.equal(s.kind, "transitive");
+  assert.equal(s.command, "npm update pkg");
+});
+
+test("major jumps carry a breaking-change warning", () => {
+  const [s] = suggestFixes([advice({ upgradeTo: "2.0.0", majorJump: true })], [dep({})]);
+  assert.match(s.note, /Major upgrade/);
+});
+
+test("skips packages with no known fix", () => {
+  const result = suggestFixes([advice({ upgradeTo: undefined })], [dep({})]);
+  assert.equal(result.length, 0);
+});
