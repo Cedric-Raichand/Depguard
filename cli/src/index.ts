@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { Command } from "commander";
 import { writeFile } from "node:fs/promises";
-import { scanProject, summariseUpgrades, suggestFixes } from "@depguard/core";
+import { scanProject, summariseUpgrades, suggestFixes, inspectPackage, advisoryUrl } from "@depguard/core";
 import type { Severity } from "@depguard/core";
 
 const ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];
@@ -51,7 +51,7 @@ program
         console.log("");
       }
 
-            const fixes = suggestFixes(advice, result.dependencies);
+      const fixes = suggestFixes(advice, result.dependencies);
       if (fixes.length > 0) {
         console.log("How to fix");
         console.log("----------");
@@ -62,7 +62,7 @@ program
         }
       }
 
-        if (result.outdated.length > 0) {
+      if (result.outdated.length > 0) {
         console.log("Outdated direct dependencies");
         console.log("----------------------------");
         for (const o of result.outdated) {
@@ -78,6 +78,65 @@ program
         console.log(`Report written to ${opts.json}`);
       }
       process.exitCode = result.findings.length > 0 ? 1 : 0;
+    } catch (err) {
+      console.error(`Error: ${(err as Error).message}`);
+      process.exitCode = 2;
+    }
+  });
+
+program
+  .command("inspect <package>")
+  .description("Show where a package comes from, its advisories and how to fix them")
+  .action(async (pkgName: string) => {
+    try {
+      const result = await scanProject(process.cwd());
+      const matches = inspectPackage(result, pkgName);
+
+      if (matches.length === 0) {
+        console.error(`Package "${pkgName}" was not found in this project's lockfile.`);
+        process.exitCode = 2;
+        return;
+      }
+
+      for (const m of matches) {
+        const d = m.dependency;
+        console.log(`${d.name}@${d.version}`);
+        console.log(`  Type:  ${d.direct ? "direct" : "transitive"}, ${d.dev ? "development only" : "production"}`);
+        console.log(`  Path:  ${d.path}`);
+
+        console.log("  Required by:");
+        if (d.direct) console.log("    declared directly in package.json");
+        if (m.chains.length === 0 && !d.direct) {
+          console.log("    no chain found from package.json (may be an optional or peer dependency)");
+        }
+        for (const chain of m.chains) {
+          console.log("    " + [result.project, ...chain.map((c) => `${c.name}@${c.version}`)].join(" -> "));
+        }
+
+        if (m.findings.length === 0) {
+          console.log("  Advisories: none\n");
+          continue;
+        }
+
+        console.log(`  Advisories (${m.findings.length}):`);
+        for (const f of m.findings) {
+          console.log(`    [${f.severity.toUpperCase()}] ${f.vulnerabilityId}`);
+          console.log(`      ${f.summary}`);
+          console.log(`      ${advisoryUrl(f.vulnerabilityId)}`);
+          console.log(`      Fixed in: ${f.fixedVersion ?? "no fixed version listed"}`);
+        }
+
+        const fixes = suggestFixes(summariseUpgrades(m.findings), result.dependencies);
+        for (const fx of fixes) {
+          console.log(`  Fix:   ${fx.command}`);
+          console.log(`  Note:  ${fx.note}`);
+        }
+        if (!d.direct && m.chains.length > 0) {
+          const parents = [...new Set(m.chains.map((c) => c[0].name))];
+          console.log(`  Try first: ${parents.map((p) => `npm update ${p}`).join("  |  ")}`);
+        }
+        console.log("");
+      }
     } catch (err) {
       console.error(`Error: ${(err as Error).message}`);
       process.exitCode = 2;
