@@ -18,9 +18,19 @@ export interface Finding {
   status: "open" | "fixed";
 }
 
+export type UpdateType = "patch" | "minor" | "major";
+
+export interface OutdatedPackage {
+  name: string;
+  installedVersion: string;
+  latestVersion: string;
+  updateType: UpdateType;
+}
+
 export interface ScanResult {
   project: string;
   scannedAt: string;
   dependencies: Dependency[];
   findings: Finding[];
+  outdated: OutdatedPackage[];
 }
