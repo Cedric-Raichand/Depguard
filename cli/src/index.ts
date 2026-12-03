@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { Command } from "commander";
 import { writeFile } from "node:fs/promises";
-import { scanProject, summariseUpgrades } from "@depguard/core";
+import { scanProject, summariseUpgrades, suggestFixes } from "@depguard/core";
 import type { Severity } from "@depguard/core";
 
 const ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];
@@ -51,12 +51,24 @@ program
         console.log("");
       }
 
+            const fixes = suggestFixes(advice, result.dependencies);
+      if (fixes.length > 0) {
+        console.log("How to fix");
+        console.log("----------");
+        for (const fx of fixes) {
+          console.log(`${fx.package} (${fx.kind}): ${fx.from} -> ${fx.to}`);
+          console.log(`   Run:  ${fx.command}`);
+          console.log(`   Note: ${fx.note}\n`);
+        }
+      }
+
         if (result.outdated.length > 0) {
         console.log("Outdated direct dependencies");
         console.log("----------------------------");
         for (const o of result.outdated) {
           const note = o.updateType === "major" ? "  (MAJOR, check for breaking changes)" : "";
           console.log(`${o.name}  ${o.installedVersion} -> ${o.latestVersion}  [${o.updateType}]${note}`);
+          console.log(`   Run:  npm install ${o.name}@${o.latestVersion}`);
         }
         console.log("");
       }
