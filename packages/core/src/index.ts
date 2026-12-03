@@ -6,3 +6,5 @@ export type { UpgradeAdvice } from "./report/summariseUpgrades.js";
 export { classifyUpdate } from "./outdated/classify.js";
 export { suggestFixes } from "./report/suggestFixes.js";
 export type { FixSuggestion } from "./report/suggestFixes.js";
+export { inspectPackage, advisoryUrl } from "./inspect/inspect.js";
+export type { PackageInspection } from "./inspect/inspect.js";
