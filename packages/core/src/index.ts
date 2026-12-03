@@ -8,3 +8,7 @@ export { suggestFixes } from "./report/suggestFixes.js";
 export type { FixSuggestion } from "./report/suggestFixes.js";
 export { inspectPackage, advisoryUrl } from "./inspect/inspect.js";
 export type { PackageInspection } from "./inspect/inspect.js";
+export { loadConfig, parseConfig, isFailOn, CONFIG_FILE, DEFAULT_CONFIG, FAIL_ON_VALUES } from "./config/config.js";
+export type { DepGuardConfig, IgnoreRule, FailOn } from "./config/config.js";
+export { applyIgnores, shouldFail } from "./policy/policy.js";
+export type { PolicyResult, IgnoredFinding } from "./policy/policy.js";
