@@ -46,3 +46,25 @@ test("gives a clear error when the lockfile is missing", async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("records the dev-only flag and what each package requires", async () => {
+  const dir = await makeProject(
+    { name: "demo", devDependencies: { tool: "^1.0.0" } },
+    {
+      lockfileVersion: 3,
+      packages: {
+        "": { name: "demo" },
+        "node_modules/tool": { version: "1.0.0", dev: true, dependencies: { helper: "^2.0.0" } },
+        "node_modules/helper": { version: "2.0.0", dev: true },
+      },
+    }
+  );
+  try {
+    const { dependencies } = await parseProject(dir);
+    const tool = dependencies.find((d) => d.name === "tool")!;
+    assert.equal(tool.dev, true);
+    assert.deepEqual(tool.requires, ["helper"]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
