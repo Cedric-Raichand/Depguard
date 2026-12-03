@@ -5,6 +5,8 @@ export interface Dependency {
   version: string;      // exact resolved version from the lockfile
   direct: boolean;      // true if declared in package.json
   path: string;         // e.g. "node_modules/express/node_modules/qs"
+  dev?: boolean;        // true if only reachable through devDependencies
+  requires?: string[];  // names of packages this one depends on
 }
 
 export interface Finding {
