@@ -68,3 +68,24 @@ test("records the dev-only flag and what each package requires", async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("ignores workspace packages that are not installed from node_modules", async () => {
+  const dir = await makeProject(
+    { name: "mono", dependencies: { a: "^1.0.0" } },
+    {
+      lockfileVersion: 3,
+      packages: {
+        "": { name: "mono" },
+        "packages/core": { version: "0.1.0" },
+        "node_modules/a": { version: "1.0.0" },
+      },
+    }
+  );
+  try {
+    const { dependencies } = await parseProject(dir);
+    assert.equal(dependencies.length, 1);
+    assert.equal(dependencies[0].name, "a");
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
