@@ -1,7 +1,20 @@
 #!/usr/bin/env node
 import { Command } from "commander";
 import { writeFile } from "node:fs/promises";
-import { scanProject, summariseUpgrades, suggestFixes, inspectPackage, advisoryUrl } from "@depguard/core";
+import { join } from "node:path";
+import {
+  scanProject,
+  summariseUpgrades,
+  suggestFixes,
+  inspectPackage,
+  advisoryUrl,
+  loadConfig,
+  applyIgnores,
+  shouldFail,
+  isFailOn,
+  CONFIG_FILE,
+  FAIL_ON_VALUES,
+} from "@depguard/core";
 import type { Severity } from "@depguard/core";
 
 const ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];
@@ -13,9 +26,26 @@ program
   .command("scan")
   .description("Scan the current project's dependencies")
   .option("--json <file>", "export the full report as JSON")
+  .option(
+    "--fail-on <severity>",
+    `exit with code 1 only if a finding at or above this severity exists (${FAIL_ON_VALUES.join(", ")})`
+  )
   .action(async (opts) => {
     try {
-      const result = await scanProject(process.cwd());
+      const cwd = process.cwd();
+      const config = await loadConfig(cwd);
+
+      let failOn = config.failOn;
+      if (opts.failOn !== undefined) {
+        if (!isFailOn(opts.failOn)) {
+          throw new Error(`Invalid --fail-on value "${opts.failOn}". Use one of: ${FAIL_ON_VALUES.join(", ")}.`);
+        }
+        failOn = opts.failOn;
+      }
+
+      const scanned = await scanProject(cwd);
+      const policy = applyIgnores(scanned.findings, config.ignore);
+      const result = { ...scanned, findings: policy.active };
       const direct = result.dependencies.filter((d) => d.direct).length;
 
       const counts: Record<string, number> = {};
@@ -26,6 +56,7 @@ program
       console.log(`Dependencies scanned: ${result.dependencies.length} (${direct} direct)`);
       console.log(`Vulnerabilities found: ${result.findings.length}`);
       for (const s of ORDER) console.log(`  ${s.padEnd(9)} ${counts[s] ?? 0}`);
+      if (policy.ignored.length > 0) console.log(`Ignored by ${CONFIG_FILE}: ${policy.ignored.length}`);
       console.log("");
 
       const sorted = [...result.findings].sort(
@@ -73,11 +104,33 @@ program
         console.log("");
       }
 
+      if (policy.ignored.length > 0) {
+        console.log("Ignored findings");
+        console.log("----------------");
+        for (const { finding, rule } of policy.ignored) {
+          const until = rule.expires ? ` (until ${rule.expires})` : "";
+          console.log(`${finding.package}@${finding.installedVersion}  ${finding.vulnerabilityId}${until}`);
+          console.log(`   Reason: ${rule.reason}`);
+        }
+        console.log("");
+      }
+
+      for (const rule of policy.expiredRules) {
+        console.log(`Warning: ignore rule for ${rule.id} expired on ${rule.expires}. Its finding counts again.`);
+      }
+      for (const rule of policy.unusedRules) {
+        console.log(`Note: ignore rule for ${rule.id} matched nothing. It can probably be removed.`);
+      }
+      if (policy.expiredRules.length > 0 || policy.unusedRules.length > 0) console.log("");
+
       if (opts.json) {
-        await writeFile(opts.json, JSON.stringify(result, null, 2));
+        await writeFile(opts.json, JSON.stringify({ ...result, ignored: policy.ignored }, null, 2));
         console.log(`Report written to ${opts.json}`);
       }
-      process.exitCode = result.findings.length > 0 ? 1 : 0;
+
+      const fail = shouldFail(result.findings, failOn);
+      console.log(`Policy: fail on ${failOn} -> ${fail ? "FAIL" : "PASS"}`);
+      process.exitCode = fail ? 1 : 0;
     } catch (err) {
       console.error(`Error: ${(err as Error).message}`);
       process.exitCode = 2;
@@ -149,6 +202,30 @@ program
       }
     } catch (err) {
       console.error(`Error: ${(err as Error).message}`);
+      process.exitCode = 2;
+    }
+  });
+
+program
+  .command("init")
+  .description(`Create a ${CONFIG_FILE} file with starter settings`)
+  .option("--force", "overwrite an existing config file")
+  .action(async (opts) => {
+    try {
+      const path = join(process.cwd(), CONFIG_FILE);
+      const starter = { failOn: "high", ignore: [] };
+      await writeFile(path, JSON.stringify(starter, null, 2) + "\n", { flag: opts.force ? "w" : "wx" });
+
+      console.log(`Created ${CONFIG_FILE}`);
+      console.log(`  failOn: "high"  -> "depguard scan" exits with code 1 only for high or critical findings.`);
+      console.log(`\nTo accept a finding you have reviewed, add it to "ignore":`);
+      console.log(`  { "id": "GHSA-xxxx-xxxx-xxxx", "reason": "why this is acceptable", "expires": "2027-03-01" }`);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "EEXIST") {
+        console.error(`${CONFIG_FILE} already exists. Use "depguard init --force" to overwrite it.`);
+      } else {
+        console.error(`Error: ${(err as Error).message}`);
+      }
       process.exitCode = 2;
     }
   });
