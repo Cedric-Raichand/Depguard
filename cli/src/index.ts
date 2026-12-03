@@ -131,9 +131,19 @@ program
           console.log(`  Fix:   ${fx.command}`);
           console.log(`  Note:  ${fx.note}`);
         }
+
         if (!d.direct && m.chains.length > 0) {
           const parents = [...new Set(m.chains.map((c) => c[0].name))];
-          console.log(`  Try first: ${parents.map((p) => `npm update ${p}`).join("  |  ")}`);
+          const updatable = result.outdated.filter((o) => parents.includes(o.name));
+          const upToDate = parents.filter((p) => !updatable.some((o) => o.name === p));
+
+          for (const o of updatable) {
+            console.log(`  Try first: npm install ${o.name}@${o.latestVersion}`);
+          }
+          if (upToDate.length > 0) {
+            console.log(`  No newer version found for: ${upToDate.join(", ")}.`);
+            console.log(`  Updating will not help yet. Options: wait for a release that bumps ${d.name}, or add an npm "overrides" entry and test carefully.`);
+          }
         }
         console.log("");
       }
