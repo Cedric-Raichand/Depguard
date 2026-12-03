@@ -5,11 +5,22 @@ import type { Dependency } from "../types.js";
 interface LockPackage {
   version?: string;
   dev?: boolean;
+  dependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
 }
 
 export async function parseProject(dir: string): Promise<{ name: string; dependencies: Dependency[] }> {
-  const pkg = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
-  const lock = JSON.parse(await readFile(join(dir, "package-lock.json"), "utf8"));
+  let pkg, lock;
+  try {
+    pkg = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
+  } catch {
+    throw new Error(`No package.json found in ${dir}. Run depguard from your project's root folder.`);
+  }
+  try {
+    lock = JSON.parse(await readFile(join(dir, "package-lock.json"), "utf8"));
+  } catch {
+    throw new Error(`No package-lock.json found in ${dir}. Run "npm install" first to generate one.`);
+  }
 
   if (!lock.packages) {
     throw new Error("Unsupported lockfile: expected lockfileVersion 2 or 3 (npm 7+).");
@@ -29,6 +40,11 @@ export async function parseProject(dir: string): Promise<{ name: string; depende
       version: info.version,
       direct: path === `node_modules/${name}` && declared.has(name),
       path,
+      dev: info.dev === true,
+      requires: [
+        ...Object.keys(info.dependencies ?? {}),
+        ...Object.keys(info.optionalDependencies ?? {}),
+      ],
     });
   }
   return { name: pkg.name ?? "unnamed-project", dependencies };
