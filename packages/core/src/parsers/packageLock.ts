@@ -33,7 +33,7 @@ export async function parseProject(dir: string): Promise<{ name: string; depende
 
   const dependencies: Dependency[] = [];
   for (const [path, info] of Object.entries<LockPackage>(lock.packages)) {
-    if (path === "" || !info.version) continue; // "" is the root project
+        if (path === "" || !path.includes("node_modules/") || !info.version) continue; // skip the root project and workspace packages
     const name = path.split("node_modules/").pop()!;
     dependencies.push({
       name,
