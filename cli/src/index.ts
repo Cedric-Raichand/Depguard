@@ -51,6 +51,16 @@ program
         console.log("");
       }
 
+        if (result.outdated.length > 0) {
+        console.log("Outdated direct dependencies");
+        console.log("----------------------------");
+        for (const o of result.outdated) {
+          const note = o.updateType === "major" ? "  (MAJOR, check for breaking changes)" : "";
+          console.log(`${o.name}  ${o.installedVersion} -> ${o.latestVersion}  [${o.updateType}]${note}`);
+        }
+        console.log("");
+      }
+
       if (opts.json) {
         await writeFile(opts.json, JSON.stringify(result, null, 2));
         console.log(`Report written to ${opts.json}`);
