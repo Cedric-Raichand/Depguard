@@ -57,6 +57,8 @@ program
       console.log(`Vulnerabilities found: ${result.findings.length}`);
       for (const s of ORDER) console.log(`  ${s.padEnd(9)} ${counts[s] ?? 0}`);
       if (policy.ignored.length > 0) console.log(`Ignored by ${CONFIG_FILE}: ${policy.ignored.length}`);
+      console.log(`Outdated direct dependencies: ${result.outdated.length}`);
+      console.log(`Deprecated packages: ${result.deprecated.length}`);
       console.log("");
 
       const sorted = [...result.findings].sort(
@@ -82,13 +84,13 @@ program
         console.log("");
       }
 
-      const fixes = suggestFixes(advice, result.dependencies);
+      const fixes = suggestFixes(advice, result.dependencies, result.outdated);
       if (fixes.length > 0) {
         console.log("How to fix");
         console.log("----------");
         for (const fx of fixes) {
           console.log(`${fx.package} (${fx.kind}): ${fx.from} -> ${fx.to}`);
-          console.log(`   Run:  ${fx.command}`);
+          if (fx.command) console.log(`   Run:  ${fx.command}`);
           console.log(`   Note: ${fx.note}\n`);
         }
       }
@@ -100,6 +102,19 @@ program
           const note = o.updateType === "major" ? "  (MAJOR, check for breaking changes)" : "";
           console.log(`${o.name}  ${o.installedVersion} -> ${o.latestVersion}  [${o.updateType}]${note}`);
           console.log(`   Run:  npm install ${o.name}@${o.latestVersion}`);
+        }
+        console.log("");
+      }
+
+      if (result.deprecated.length > 0) {
+        console.log("Deprecated packages");
+        console.log("-------------------");
+        for (const p of result.deprecated) {
+          const kind = p.direct ? "direct" : "transitive";
+          const scope = p.dev ? "development only" : "production";
+          console.log(`${p.name}@${p.version}  (${kind}, ${scope})`);
+          console.log(`   ${p.message.length > 160 ? p.message.slice(0, 157) + "..." : p.message}`);
+          console.log(`   Run "depguard inspect ${p.name}" to see what depends on it.`);
         }
         console.log("");
       }
@@ -156,6 +171,8 @@ program
         console.log(`${d.name}@${d.version}`);
         console.log(`  Type:  ${d.direct ? "direct" : "transitive"}, ${d.dev ? "development only" : "production"}`);
         console.log(`  Path:  ${d.path}`);
+        const dp = result.deprecated.find((p) => p.name === d.name && p.version === d.version);
+        if (dp) console.log(`  Deprecated: ${dp.message}`);
 
         console.log("  Required by:");
         if (d.direct) console.log("    declared directly in package.json");
@@ -179,24 +196,10 @@ program
           console.log(`      Fixed in: ${f.fixedVersion ?? "no fixed version listed"}`);
         }
 
-        const fixes = suggestFixes(summariseUpgrades(m.findings), result.dependencies);
+        const fixes = suggestFixes(summariseUpgrades(m.findings), result.dependencies, result.outdated);
         for (const fx of fixes) {
-          console.log(`  Fix:   ${fx.command}`);
+          if (fx.command) console.log(`  Fix:   ${fx.command}`);
           console.log(`  Note:  ${fx.note}`);
-        }
-
-        if (!d.direct && m.chains.length > 0) {
-          const parents = [...new Set(m.chains.map((c) => c[0].name))];
-          const updatable = result.outdated.filter((o) => parents.includes(o.name));
-          const upToDate = parents.filter((p) => !updatable.some((o) => o.name === p));
-
-          for (const o of updatable) {
-            console.log(`  Try first: npm install ${o.name}@${o.latestVersion}`);
-          }
-          if (upToDate.length > 0) {
-            console.log(`  No newer version found for: ${upToDate.join(", ")}.`);
-            console.log(`  Updating will not help yet. Options: wait for a release that bumps ${d.name}, or add an npm "overrides" entry and test carefully.`);
-          }
         }
         console.log("");
       }
