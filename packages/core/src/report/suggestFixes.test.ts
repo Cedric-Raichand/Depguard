@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { suggestFixes } from "./suggestFixes.js";
 import type { UpgradeAdvice } from "./summariseUpgrades.js";
 import type { Dependency } from "../types.js";
+import type { OutdatedPackage } from "../types.js";
 
 const advice = (over: Partial<UpgradeAdvice>): UpgradeAdvice => ({
   package: "pkg",
