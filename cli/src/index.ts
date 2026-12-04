@@ -16,6 +16,7 @@ import {
   FAIL_ON_VALUES,
 } from "@depguard/core";
 import { registerFix } from "./fix.js";
+import { registerLicenses } from "./licenses.js";
 import type { Severity } from "@depguard/core";
 
 const ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];
@@ -234,6 +235,7 @@ program
     }
   });
 
-  registerFix(program);
+ registerFix(program);
+registerLicenses(program);
 
 program.parseAsync();
