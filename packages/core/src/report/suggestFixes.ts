@@ -77,7 +77,7 @@ export function suggestFixes(
         from: a.installedVersion,
         to: a.upgradeTo,
         kind: "transitive",
-        note: `Pulled in by ${parents.join(", ")}, and no newer release of ${parents.length === 1 ? "it" : "them"} is available, so updating will not help yet. Options: wait for a release that bumps ${a.package}, or add an npm "overrides" entry and test carefully.`,
+        note: `Pulled in by ${parents.join(", ")}. No newer release of ${parents.length === 1 ? "it" : "them"} is available, so updating will not help yet. Options: wait for a release that bumps ${a.package}, or add an npm "overrides" entry and test carefully.`,
       });
     }
   }
