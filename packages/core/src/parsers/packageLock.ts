@@ -1,10 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Dependency } from "../types.js";
+import { normalizeLicense } from "../licenses/classify.js";
 
 interface LockPackage {
   version?: string;
   dev?: boolean;
+  license?: unknown;
   dependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>;
 }
@@ -33,7 +35,7 @@ export async function parseProject(dir: string): Promise<{ name: string; depende
 
   const dependencies: Dependency[] = [];
   for (const [path, info] of Object.entries<LockPackage>(lock.packages)) {
-        if (path === "" || !path.includes("node_modules/") || !info.version) continue; // skip the root project and workspace packages
+    if (path === "" || !path.includes("node_modules/") || !info.version) continue; // skip the root project and workspace packages
     const name = path.split("node_modules/").pop()!;
     dependencies.push({
       name,
@@ -41,6 +43,7 @@ export async function parseProject(dir: string): Promise<{ name: string; depende
       direct: path === `node_modules/${name}` && declared.has(name),
       path,
       dev: info.dev === true,
+      license: normalizeLicense(info.license) ?? undefined,
       requires: [
         ...Object.keys(info.dependencies ?? {}),
         ...Object.keys(info.optionalDependencies ?? {}),
