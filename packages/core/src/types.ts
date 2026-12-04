@@ -43,4 +43,5 @@ export interface ScanResult {
   dependencies: Dependency[];
   findings: Finding[];
   outdated: OutdatedPackage[];
+  deprecated: DeprecatedPackage[];
 }
