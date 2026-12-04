@@ -43,6 +43,9 @@ depguard scan --fail-on high       # exit with code 1 only for high or critical 
 depguard scan --json report.json   # also write the report as JSON
 depguard inspect glob              # where a package comes from, its advisories, how to fix
 depguard init                      # create a .depguardrc.json with starter settings
+depguard fix --dry-run             # show the fix plan, change nothing
+depguard fix                       # apply fixes one step at a time, asking before each
+depguard fix --undo                # restore package.json and the lockfile from the last backup
 ```
 
 ### Exit codes
