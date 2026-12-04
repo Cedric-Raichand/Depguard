@@ -13,3 +13,7 @@ export type { DepGuardConfig, IgnoreRule, FailOn } from "./config/config.js";
 export { applyIgnores, shouldFail } from "./policy/policy.js";
 export type { PolicyResult, IgnoredFinding } from "./policy/policy.js";
 export { checkDeprecated, extractDeprecation } from "./deprecated/registry.js";
+export { buildFixPlan, isSafeSpec, npmArgs } from "./fix/plan.js";
+export type { FixPlan, FixStep } from "./fix/plan.js";
+export { createBackup, restoreLatestBackup, BACKUP_DIR } from "./fix/backup.js";
+export type { PackageSpec } from "./report/suggestFixes.js";
