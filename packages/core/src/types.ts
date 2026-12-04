@@ -29,6 +29,14 @@ export interface OutdatedPackage {
   updateType: UpdateType;
 }
 
+export interface DeprecatedPackage {
+  name: string;
+  version: string;
+  message: string;   // the maintainer's deprecation notice
+  direct: boolean;
+  dev: boolean;
+}
+
 export interface ScanResult {
   project: string;
   scannedAt: string;
