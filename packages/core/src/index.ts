@@ -17,3 +17,7 @@ export { buildFixPlan, isSafeSpec, npmArgs } from "./fix/plan.js";
 export type { FixPlan, FixStep } from "./fix/plan.js";
 export { createBackup, restoreLatestBackup, BACKUP_DIR } from "./fix/backup.js";
 export type { PackageSpec } from "./report/suggestFixes.js";
+export { classifyLicense, normalizeLicense } from "./licenses/classify.js";
+export { collectLicenses } from "./licenses/inventory.js";
+export { summariseLicenses } from "./licenses/summary.js";
+export type { LicenseSummary } from "./licenses/summary.js";
