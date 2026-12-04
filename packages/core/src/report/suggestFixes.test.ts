@@ -65,3 +65,31 @@ test("transitive fix gives no command when the parent has no newer release", () 
   assert.equal(s.command, undefined);
   assert.match(s.note, /overrides/);
 });
+
+test("fix suggestions carry the packages to install", () => {
+  const direct = suggestFixes([advice({})], [dep({})]);
+  assert.deepEqual(direct[0].installs, [{ name: "pkg", version: "1.1.0" }]);
+
+  const outdated: OutdatedPackage[] = [
+    { name: "tool", installedVersion: "1.0.0", latestVersion: "1.1.0", updateType: "minor" },
+  ];
+  const viaParent = suggestFixes([advice({})], chainDeps(), outdated);
+  assert.deepEqual(viaParent[0].installs, [{ name: "tool", version: "1.1.0" }]);
+
+  const stuck = suggestFixes([advice({})], chainDeps(), []);
+  assert.equal(stuck[0].installs, undefined);
+});
+
+test("direct fix targets the latest release of the same major when it is newer", () => {
+  const sameMajor: OutdatedPackage[] = [
+    { name: "pkg", installedVersion: "1.0.0", latestVersion: "1.4.0", updateType: "minor" },
+  ];
+  const [a] = suggestFixes([advice({})], [dep({})], sameMajor);
+  assert.equal(a.command, "npm install pkg@1.4.0");
+
+  const nextMajor: OutdatedPackage[] = [
+    { name: "pkg", installedVersion: "1.0.0", latestVersion: "2.0.0", updateType: "major" },
+  ];
+  const [b] = suggestFixes([advice({})], [dep({})], nextMajor);
+  assert.equal(b.command, "npm install pkg@1.1.0");
+});
