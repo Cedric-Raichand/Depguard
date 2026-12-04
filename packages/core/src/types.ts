@@ -7,6 +7,7 @@ export interface Dependency {
   path: string;         // e.g. "node_modules/express/node_modules/qs"
   dev?: boolean;        // true if only reachable through devDependencies
   requires?: string[];  // names of packages this one depends on
+  license?: string;     // license from the lockfile entry, if present
 }
 
 export interface Finding {
@@ -37,6 +38,17 @@ export interface DeprecatedPackage {
   dev: boolean;
 }
 
+export type LicenseCategory = "permissive" | "weak-copyleft" | "strong-copyleft" | "unknown";
+
+export interface LicenseEntry {
+  name: string;
+  version: string;
+  license: string | null;  // null when no license is declared anywhere
+  category: LicenseCategory;
+  direct: boolean;
+  dev: boolean;            // true if only reachable through devDependencies
+}
+
 export interface ScanResult {
   project: string;
   scannedAt: string;
@@ -44,4 +56,5 @@ export interface ScanResult {
   findings: Finding[];
   outdated: OutdatedPackage[];
   deprecated: DeprecatedPackage[];
+  licenses: LicenseEntry[];
 }
