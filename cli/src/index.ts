@@ -15,6 +15,7 @@ import {
   CONFIG_FILE,
   FAIL_ON_VALUES,
 } from "@depguard/core";
+import { registerFix } from "./fix.js";
 import type { Severity } from "@depguard/core";
 
 const ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];
@@ -232,5 +233,7 @@ program
       process.exitCode = 2;
     }
   });
+
+  registerFix(program);
 
 program.parseAsync();
