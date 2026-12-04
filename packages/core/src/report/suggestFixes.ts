@@ -1,13 +1,20 @@
+import semver from "semver";
 import type { Dependency, OutdatedPackage } from "../types.js";
 import type { UpgradeAdvice } from "./summariseUpgrades.js";
 import { findChains } from "../inspect/graph.js";
+
+export interface PackageSpec {
+  name: string;
+  version: string;
+}
 
 export interface FixSuggestion {
   package: string;
   from: string;
   to: string;
   kind: "direct" | "transitive";
-  command?: string; // absent when no command can fix it yet
+  command?: string;        // absent when no command can fix it yet
+  installs?: PackageSpec[]; // what "depguard fix" would install, absent when manual
   note: string;
 }
 
@@ -25,12 +32,23 @@ export function suggestFixes(
     const isDirect = installed.some((d) => d.direct);
 
     if (isDirect) {
+      // Prefer the newest release of the same major version when it also fixes the issue.
+      const latest = outdated.find((o) => o.name === a.package);
+      const useLatest =
+        latest !== undefined &&
+        semver.valid(latest.latestVersion) !== null &&
+        semver.valid(a.installedVersion) !== null &&
+        semver.major(latest.latestVersion) === semver.major(a.installedVersion) &&
+        semver.gte(latest.latestVersion, a.upgradeTo);
+      const target = useLatest ? latest!.latestVersion : a.upgradeTo;
+
       suggestions.push({
         package: a.package,
         from: a.installedVersion,
-        to: a.upgradeTo,
+        to: target,
         kind: "direct",
-        command: `npm install ${a.package}@${a.upgradeTo}`,
+        command: `npm install ${a.package}@${target}`,
+        installs: [{ name: a.package, version: target }],
         note: a.majorJump
           ? "Major upgrade: read the release notes and test before merging."
           : "Run your tests afterwards.",
@@ -59,6 +77,7 @@ export function suggestFixes(
     const stuck = parents.filter((p) => !updatable.some((o) => o.name === p));
 
     if (updatable.length > 0) {
+      const installs = updatable.map((o) => ({ name: o.name, version: o.latestVersion }));
       let note = `Pulled in by ${parents.join(", ")}. A newer release of ${updatable.map((o) => o.name).join(", ")} exists; after updating, run "npm ls ${a.package}" to check the version.`;
       if (stuck.length > 0) {
         note += ` No newer release of ${stuck.join(", ")} yet.`;
@@ -68,7 +87,8 @@ export function suggestFixes(
         from: a.installedVersion,
         to: a.upgradeTo,
         kind: "transitive",
-        command: `npm install ${updatable.map((o) => `${o.name}@${o.latestVersion}`).join(" ")}`,
+        command: `npm install ${installs.map((i) => `${i.name}@${i.version}`).join(" ")}`,
+        installs,
         note,
       });
     } else {
