@@ -12,3 +12,4 @@ export { loadConfig, parseConfig, isFailOn, CONFIG_FILE, DEFAULT_CONFIG, FAIL_ON
 export type { DepGuardConfig, IgnoreRule, FailOn } from "./config/config.js";
 export { applyIgnores, shouldFail } from "./policy/policy.js";
 export type { PolicyResult, IgnoredFinding } from "./policy/policy.js";
+export { checkDeprecated, extractDeprecation } from "./deprecated/registry.js";
