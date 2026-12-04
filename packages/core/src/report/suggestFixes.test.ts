@@ -45,3 +45,23 @@ test("skips packages with no known fix", () => {
   const result = suggestFixes([advice({ upgradeTo: undefined })], [dep({})]);
   assert.equal(result.length, 0);
 });
+
+const chainDeps = (): Dependency[] => [
+  { name: "tool", version: "1.0.0", direct: true, path: "node_modules/tool", requires: ["pkg"] },
+  { name: "pkg", version: "1.0.0", direct: false, path: "node_modules/pkg" },
+];
+
+test("transitive fix suggests updating the parent when a newer release exists", () => {
+  const outdated: OutdatedPackage[] = [
+    { name: "tool", installedVersion: "1.0.0", latestVersion: "1.1.0", updateType: "minor" },
+  ];
+  const [s] = suggestFixes([advice({})], chainDeps(), outdated);
+  assert.equal(s.kind, "transitive");
+  assert.equal(s.command, "npm install tool@1.1.0");
+});
+
+test("transitive fix gives no command when the parent has no newer release", () => {
+  const [s] = suggestFixes([advice({})], chainDeps(), []);
+  assert.equal(s.command, undefined);
+  assert.match(s.note, /overrides/);
+});
