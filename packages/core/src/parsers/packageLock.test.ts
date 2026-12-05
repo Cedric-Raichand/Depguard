@@ -89,3 +89,26 @@ test("ignores workspace packages that are not installed from node_modules", asyn
     await rm(dir, { recursive: true, force: true });
   }
 });
+test("reads license metadata from lockfile entries", async () => {
+  const dir = await makeProject(
+    { name: "demo", dependencies: { a: "^1.0.0", b: "^1.0.0", c: "^1.0.0" } },
+    {
+      lockfileVersion: 3,
+      packages: {
+        "": { name: "demo" },
+        "node_modules/a": { version: "1.0.0", license: "MIT" },
+        "node_modules/b": { version: "1.0.0", license: { type: "ISC" } },
+        "node_modules/c": { version: "1.0.0" },
+      },
+    }
+  );
+  try {
+    const { dependencies } = await parseProject(dir);
+    const byName = (n: string) => dependencies.find((d) => d.name === n)!;
+    assert.equal(byName("a").license, "MIT");
+    assert.equal(byName("b").license, "ISC");
+    assert.equal(byName("c").license, undefined);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
