@@ -46,6 +46,8 @@ depguard init                      # create a .depguardrc.json with starter sett
 depguard fix --dry-run             # show the fix plan, change nothing
 depguard fix                       # apply fixes one step at a time, asking before each
 depguard fix --undo                # restore package.json and the lockfile from the last backup
+depguard licenses                  # license inventory and review list
+depguard licenses --prod --check   # ignore dev-only packages, exit 1 if anything needs review
 ```
 
 ### Exit codes
